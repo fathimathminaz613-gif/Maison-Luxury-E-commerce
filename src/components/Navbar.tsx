@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { Search, User, Heart, ShoppingBag } from 'lucide-react';
 import { clsx } from 'clsx';
 import { toast } from 'sonner';
+import { useCart } from '../context/cart-context';
 
 export const Navbar: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
+  const { totalItems } = useCart();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -76,7 +78,11 @@ export const Navbar: React.FC = () => {
           <button onClick={() => handleIconClick("Wishlist")} className="hidden sm:block hover:opacity-60 transition-opacity"><Heart size={20} strokeWidth={1.5} /></button>
           <Link to="/cart" className="relative hover:opacity-60 transition-opacity">
             <ShoppingBag size={20} strokeWidth={1.5} />
-            <span className="absolute -top-1 -right-1 bg-primary text-background text-[8px] w-3.5 h-3.5 flex items-center justify-center rounded-full">2</span>
+            {totalItems > 0 && (
+              <span className="absolute -top-1 -right-1 bg-primary text-background text-[8px] w-3.5 h-3.5 flex items-center justify-center rounded-full font-bold">
+                {totalItems}
+              </span>
+            )}
           </Link>
         </div>
       </div>

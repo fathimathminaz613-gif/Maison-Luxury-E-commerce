@@ -1,14 +1,28 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
 
 const Login: React.FC = () => {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Welcome back to Maison", {
-      description: "You have successfully signed in to your account."
-    });
+    setIsSubmitting(true);
+    
+    // Simple simulation for demo
+    setTimeout(() => {
+      localStorage.setItem('maison_user_session', JSON.stringify({ email, name: email.split('@')[0] }));
+      toast.success("Welcome back to Maison", {
+        description: "You have successfully signed in to your account."
+      });
+      setIsSubmitting(false);
+      setTimeout(() => navigate('/'), 1500);
+    }, 1000);
   };
 
   return (
@@ -33,9 +47,13 @@ const Login: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-8">
             <div className="space-y-6">
               <div className="space-y-2">
-                <label className="text-[10px] uppercase tracking-[0.3em] font-bold text-foreground/70">Email Address</label>
+                <label className="text-[10px] uppercase tracking-[0.3em] font-bold text-foreground/70 flex items-center gap-2">
+                  <Mail size={12} /> Email Address
+                </label>
                 <input 
                   type="email" 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-transparent border-b border-primary/20 py-3 text-sm tracking-widest focus:outline-none focus:border-gold transition-colors"
                   placeholder="name@example.com"
                   required
@@ -43,20 +61,37 @@ const Login: React.FC = () => {
               </div>
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
-                  <label className="text-[10px] uppercase tracking-[0.3em] font-bold text-foreground/70">Password</label>
+                  <label className="text-[10px] uppercase tracking-[0.3em] font-bold text-foreground/70 flex items-center gap-2">
+                    <Lock size={12} /> Password
+                  </label>
                   <a href="#" className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground hover:text-gold transition-colors">Forgot?</a>
                 </div>
-                <input 
-                  type="password" 
-                  className="w-full bg-transparent border-b border-primary/20 py-3 text-sm tracking-widest focus:outline-none focus:border-gold transition-colors"
-                  placeholder="••••••••"
-                  required
-                />
+                <div className="relative">
+                  <input 
+                    type={showPassword ? "text" : "password"} 
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full bg-transparent border-b border-primary/20 py-3 text-sm tracking-widest focus:outline-none focus:border-gold transition-colors pr-10"
+                    placeholder="••••••••"
+                    required
+                  />
+                  <button 
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
             </div>
 
-            <button type="submit" className="w-full bg-primary text-background py-5 text-[10px] uppercase tracking-[0.3em] font-bold hover:bg-gold transition-all duration-500 shadow-soft">
-              Sign In
+            <button 
+              type="submit" 
+              disabled={isSubmitting}
+              className={`w-full bg-primary text-background py-5 text-[10px] uppercase tracking-[0.3em] font-bold hover:bg-gold transition-all duration-500 shadow-soft ${isSubmitting ? 'opacity-50' : ''}`}
+            >
+              {isSubmitting ? 'Verifying...' : 'Sign In'}
             </button>
           </form>
 
@@ -82,3 +117,4 @@ const Login: React.FC = () => {
 };
 
 export default Login;
+

@@ -55,6 +55,7 @@ export const Footer: React.FC = () => {
               <li><a href="#" className="hover:text-primary transition-colors underline-grow inline-block">Sustainability</a></li>
               <li><a href="#" className="hover:text-primary transition-colors underline-grow inline-block">Journal</a></li>
               <li><a href="#" className="hover:text-primary transition-colors underline-grow inline-block">Careers</a></li>
+              <li><a href="/admin" className="hover:text-primary transition-colors underline-grow inline-block font-bold">Admin Portal</a></li>
               <li><a href="#" className="hover:text-primary transition-colors underline-grow inline-block">Terms</a></li>
             </ul>
           </div>

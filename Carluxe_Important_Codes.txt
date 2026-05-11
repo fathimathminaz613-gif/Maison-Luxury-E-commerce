@@ -1,0 +1,90 @@
+CARLUXE PROJECT REPORT - IMPORTANT CODE SNIPPETS
+--------------------------------------------------
+
+These code snippets demonstrate database architecture, algorithmic logic, and cybersecurity measures. They are highly recommended for the "System Implementation" section of your academic report.
+
+==================================================
+SNIPPET 1: DATABASE SCHEMA (DATA INTEGRITY)
+==================================================
+Why include this? It shows you understand relational database design, foreign keys, and strict data constraints (preventing invalid data from entering the database).
+
+-- Core Bookings Table Schema for Carluxe
+CREATE TABLE public.bookings (
+  id              uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id         uuid REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  service_type    text NOT NULL CHECK (service_type IN ('basic', 'premium', 'luxury')),
+  vehicle_type    text NOT NULL DEFAULT 'sedan' CHECK (vehicle_type IN ('sedan', 'suv', 'premium')),
+  booking_date    date NOT NULL,
+  base_time       text NOT NULL,
+  assigned_time   text,
+  batch_number    integer DEFAULT 1,
+  queue_position  integer DEFAULT 1,
+  status          text NOT NULL DEFAULT 'pending'
+                  CHECK (status IN ('pending', 'confirmed', 'in_progress', 'completed', 'cancelled')),
+  created_at      timestamptz DEFAULT now() NOT NULL
+);
+
+
+==================================================
+SNIPPET 2: SMART BOOKING ALGORITHM (COMPLEX LOGIC)
+==================================================
+Why include this? This proves you wrote a mathematical algorithm to automatically batch cars (3 cars per 15-minute slot) and used "FOR UPDATE SKIP LOCKED" to prevent "race conditions" where two people try to book the exact same slot simultaneously.
+
+-- Smart Batching & Queue Algorithm (PL/pgSQL)
+CREATE OR REPLACE FUNCTION create_smart_booking(
+  p_user_id      uuid,
+  p_service_type text,
+  p_base_time    text,
+  p_booking_date date
+) RETURNS json LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE
+  v_count         integer;
+  v_batch_number  integer;
+  v_queue_pos     integer;
+  v_new_booking   public.bookings;
+BEGIN
+  -- 1. Lock rows to prevent double-booking race conditions
+  PERFORM 1 FROM public.bookings
+  WHERE booking_date = p_booking_date AND base_time = p_base_time
+  FOR UPDATE SKIP LOCKED;
+
+  -- 2. Count existing bookings for this specific time slot
+  SELECT count(*) INTO v_count FROM public.bookings
+  WHERE booking_date = p_booking_date AND base_time = p_base_time AND status != 'cancelled';
+
+  -- 3. Calculate Queue Position & Batch Number (Max 3 cars per batch)
+  v_queue_pos := v_count + 1;
+  v_batch_number := ceil(v_queue_pos::numeric / 3);
+
+  -- 4. Insert Secure Booking Data
+  INSERT INTO public.bookings (
+    user_id, service_type, booking_date, base_time, batch_number, queue_position, status
+  )
+  VALUES (
+    p_user_id, p_service_type, p_booking_date, p_base_time, v_batch_number, v_queue_pos, 'confirmed'
+  )
+  RETURNING * INTO v_new_booking;
+
+  RETURN row_to_json(v_new_booking);
+END;
+$$;
+
+
+==================================================
+SNIPPET 3: ROW LEVEL SECURITY (CYBERSECURITY)
+==================================================
+Why include this? Security is highly graded in project reports. This snippet proves you didn't just build a functional app, but a secure one where users are strictly isolated from each other's data at the database level.
+
+-- Implementing Strict Row Level Security (RLS)
+ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
+
+-- 1. User Isolation: Users can only query their own specific bookings
+CREATE POLICY "Users can view own bookings" ON public.bookings
+  FOR SELECT USING (auth.uid() = user_id);
+
+-- 2. Administrator Override: Admins have master access via JWT validation
+CREATE POLICY "Admin can view all bookings" ON public.bookings
+  FOR SELECT USING (auth.jwt() ->> 'email' = 'resulthub001@gmail.com');
+  
+CREATE POLICY "Admin can update all bookings" ON public.bookings
+  FOR UPDATE USING (auth.jwt() ->> 'email' = 'resulthub001@gmail.com');

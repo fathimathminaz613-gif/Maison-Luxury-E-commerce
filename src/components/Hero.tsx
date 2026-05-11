@@ -34,12 +34,6 @@ export const Hero: React.FC = () => {
               Shop Collection
               <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
             </button>
-            <button 
-              onClick={() => document.getElementById('newsletter')?.scrollIntoView({ behavior: 'smooth' })}
-              className="border border-primary text-primary px-10 py-5 text-xs uppercase tracking-widest hover:bg-primary hover:text-background transition-all duration-500"
-            >
-              Read Journal
-            </button>
           </div>
 
           <div className="grid grid-cols-3 gap-8 pt-12 border-t border-primary/5">

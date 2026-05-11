@@ -1,44 +1,130 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, ShoppingBag, Heart, Share2, ShieldCheck, Truck, RefreshCcw } from 'lucide-react';
+import { ArrowLeft, ShoppingBag, Heart, Share2, ShieldCheck, Truck, RefreshCcw, Loader2 } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
 import { AnnouncementBar } from '../components/AnnouncementBar';
-import pBlouse from '../assets/product-blouse.jpg';
-import pDress from '../assets/product-dress.jpg';
-import pTrousers from '../assets/product-trousers.jpg';
-import pNecklace from '../assets/product-necklace.jpg';
-import pEarrings from '../assets/product-earrings.jpg';
-import pBag from '../assets/product-bag.jpg';
-import pScarf from '../assets/product-scarf.jpg';
+import { Recommendations } from '../components/Recommendations';
+import { useCart } from '../context/cart-context';
+import { supabase } from '../lib/supabase';
 
-const products = [
-  { id: 1, name: "Silk Crepe Blouse", category: "Clothing", price: 295, img: pBlouse, tag: "New", description: "This fluid silk blouse features a refined silhouette with a subtle sheen. Perfect for layering or as a standalone statement piece." },
-  { id: 2, name: "Linen Midi Dress", category: "Clothing", price: 450, img: pDress, tag: "Best Seller", description: "Crafted from ethically sourced linen, this midi dress offers effortless elegance for warm summer afternoons." },
-  { id: 3, name: "High-Rise Trousers", category: "Clothing", price: 340, img: pTrousers, tag: "", description: "Tailored to perfection, these high-rise trousers define the waist and provide a sophisticated drape." },
-  { id: 4, name: "Gold Pendant Necklace", category: "Jewelry", price: 1200, img: pNecklace, tag: "Limited", description: "A timeless 18k gold pendant suspended from a delicate chain. A piece designed to be cherished for generations." },
-  { id: 5, name: "Gold Hoop Earrings", category: "Jewelry", price: 550, img: pEarrings, tag: "", description: "Minimalist hoops with a premium finish. The ultimate accessory for a refined daily look." },
-  { id: 6, name: "Luxury Leather Bag", category: "Accessories", price: 890, img: pBag, tag: "Best Seller", description: "Supple leather meets artisanal craftsmanship. This handbag is as functional as it is beautiful." },
-  { id: 7, name: "Patterned Silk Scarf", category: "Accessories", price: 185, img: pScarf, tag: "", description: "An intricate pattern rendered in the finest silk. Elevate any ensemble with this versatile essential." },
-  { id: 8, name: "Classic Cotton Tee", category: "Clothing", price: 95, img: pBlouse, tag: "", description: "The perfect foundation piece. Premium cotton with a modern, tailored fit." },
-];
+interface Product {
+  id: number;
+  name: string;
+  category: string;
+  price: number;
+  img: string;
+  images: string[];
+  tag: string;
+  description: string;
+}
 
 const ProductDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const product = products.find(p => p.id === Number(id)) || products[0];
+  const [product, setProduct] = useState<Product | null>(null);
+  const [recommendations, setRecommendations] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedSize, setSelectedSize] = useState("");
   const [isWishlisted, setIsWishlisted] = useState(false);
+  const [activeImage, setActiveImage] = useState<string>("");
+  const { addItem, totalItems } = useCart();
 
-  const sizes = product.category === "Clothing" ? ["XS", "S", "M", "L", "XL"] : ["One Size"];
+  useEffect(() => {
+    const fetchProductData = async () => {
+      if (!id) return;
+      
+      try {
+        setLoading(true);
+        // 1. Fetch current product
+        const { data: productData, error: productError } = await supabase
+          .from('products')
+          .select('*')
+          .eq('id', id)
+          .single();
+
+        if (productError) throw productError;
+        
+        if (productData) {
+          setProduct(productData);
+          setActiveImage(productData.img);
+          
+          // 2. Fetch recommendations from same category
+          const { data: recData, error: recError } = await supabase
+            .from('products')
+            .select('*')
+            .eq('category', productData.category)
+            .neq('id', id)
+            .limit(5);
+
+          if (!recError && recData) {
+            setRecommendations(recData);
+          }
+        }
+      } catch (error: any) {
+        console.error('Error fetching product details:', error);
+        toast.error("Product not found");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProductData();
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  const sizes = product?.category === "Clothing" ? ["XS", "S", "M", "L", "XL"] : ["One Size"];
 
   const handleAddToCart = () => {
-    if (!selectedSize && product.category === "Clothing") {
+    if (!product) return;
+    
+    const sizeToUse = product.category === "Clothing" ? selectedSize : "One Size";
+    
+    if (!sizeToUse && product.category === "Clothing") {
       toast.error("Please select a size", {
         description: "Choose your perfect fit to proceed."
       });
       return;
     }
-    toast.success(`${product.name} added to your bag!`);
+
+    addItem({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      img: product.img,
+      size: sizeToUse,
+      qty: 1
+    });
+
+    toast.success(`${product.name} added to your bag!`, {
+      description: `Size: ${sizeToUse}`
+    });
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center space-y-4">
+        <Loader2 className="animate-spin text-gold" size={40} />
+        <p className="text-[10px] uppercase tracking-[0.4em] text-muted-foreground animate-pulse">Retrieving Luxury...</p>
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center space-y-8">
+        <div className="space-y-4 text-center">
+          <h2 className="text-4xl font-serif">Product Not Found</h2>
+          <p className="text-muted-foreground font-light">The piece you're looking for might have been archived.</p>
+        </div>
+        <Link to="/" className="bg-primary text-background px-10 py-4 text-[10px] uppercase tracking-[0.3em] font-bold hover:bg-gold transition-all">
+          Explore Collection
+        </Link>
+      </div>
+    );
+  }
+
+  const allImages = product.images && product.images.length > 0 
+    ? product.images 
+    : [product.img];
 
   return (
     <div className="min-h-screen bg-background">
@@ -54,28 +140,38 @@ const ProductDetail: React.FC = () => {
         <span className="text-2xl font-serif tracking-[0.4em]">MAISON</span>
         <div className="flex gap-6">
           <Share2 size={18} strokeWidth={1.5} className="cursor-pointer hover:text-gold transition-colors" />
-          <Link to="/cart" className="relative">
+          <Link to="/cart" className="relative hover:text-gold transition-colors">
             <ShoppingBag size={18} strokeWidth={1.5} />
-            <span className="absolute -top-1 -right-1 bg-primary text-background text-[7px] w-3 h-3 flex items-center justify-center rounded-full">2</span>
+            {totalItems > 0 && (
+              <span className="absolute -top-1 -right-1 bg-primary text-background text-[7px] w-3.5 h-3.5 flex items-center justify-center rounded-full font-bold">
+                {totalItems}
+              </span>
+            )}
           </Link>
         </div>
       </nav>
 
-      <main className="max-w-7xl mx-auto px-8 py-12 md:py-20">
+      <main className="max-w-7xl mx-auto px-8 py-12 md:py-20 space-y-32">
         <div className="grid lg:grid-cols-2 gap-20 items-start">
           {/* Image Gallery */}
           <div className="space-y-6 animate-fade-in">
             <div className="aspect-[3/4] overflow-hidden bg-white shadow-soft">
-              <img src={product.img} alt={product.name} className="w-full h-full object-cover img-zoom" />
+              <img src={activeImage} alt={product.name} className="w-full h-full object-cover img-zoom" />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="aspect-square bg-secondary/30 overflow-hidden">
-                <img src={product.img} alt="detail 1" className="w-full h-full object-cover opacity-60 hover:opacity-100 transition-opacity" />
+            
+            {allImages.length > 1 && (
+              <div className="grid grid-cols-4 gap-4">
+                {allImages.map((image, idx) => (
+                  <button 
+                    key={idx}
+                    onClick={() => setActiveImage(image)}
+                    className={`aspect-square overflow-hidden border-2 transition-all ${activeImage === image ? 'border-gold' : 'border-transparent opacity-60 hover:opacity-100'}`}
+                  >
+                    <img src={image} alt={`view ${idx + 1}`} className="w-full h-full object-cover" />
+                  </button>
+                ))}
               </div>
-              <div className="aspect-square bg-secondary/30 overflow-hidden">
-                <img src={product.img} alt="detail 2" className="w-full h-full object-cover opacity-60 hover:opacity-100 transition-opacity" />
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Product Info */}
@@ -94,7 +190,7 @@ const ProductDetail: React.FC = () => {
             </div>
 
             <p className="text-muted-foreground font-light leading-relaxed text-lg max-w-lg">
-              {product.description}
+              {product.description || "Crafted with the finest materials and exceptional attention to detail, this piece embodies the timeless elegance of Maison."}
             </p>
 
             {/* Size Selection */}
@@ -141,12 +237,13 @@ const ProductDetail: React.FC = () => {
               </div>
               <button 
                 onClick={() => {
-                  if (!selectedSize && product.category === "Clothing") {
+                  const sizeToUse = product.category === "Clothing" ? selectedSize : "One Size";
+                  if (!sizeToUse && product.category === "Clothing") {
                     toast.error("Please select a size");
                     return;
                   }
                   const phoneNumber = "918714469891";
-                  const message = encodeURIComponent(`Hello Maison, I would like to buy the ${product.name} (Size: ${selectedSize || 'One Size'}) for ₹${product.price}.`);
+                  const message = encodeURIComponent(`Hello Maison, I would like to buy the ${product.name} (Size: ${sizeToUse}) for ₹${product.price}.`);
                   window.open(`https://wa.me/${phoneNumber}?text=${message}`, '_blank');
                 }}
                 className="w-full border border-primary text-primary py-5 text-[10px] uppercase tracking-[0.3em] font-bold hover:bg-primary hover:text-background transition-all duration-500 flex items-center justify-center gap-3"
@@ -181,6 +278,9 @@ const ProductDetail: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Recommendations Section */}
+        <Recommendations products={recommendations} currentProductId={product.id} />
       </main>
     </div>
   );

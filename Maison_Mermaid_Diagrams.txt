@@ -1,0 +1,142 @@
+# MAISON LUXURY E-COMMERCE: MERMAID DIAGRAM CODE
+
+Below is the Mermaid code for the diagrams described in the project report. You can paste these into the [Mermaid Live Editor](https://mermaid.live/) to generate images.
+
+---
+
+## 1. System Architecture Diagram (Three-Tier)
+```mermaid
+graph TD
+    subgraph "Presentation Tier (Client)"
+        UI[React 19 Frontend]
+        Pages[Pages: Home, Cart, Detail]
+        Comp[Components: Navbar, Hero, Cards]
+    end
+
+    subgraph "Logic Tier (Middleware)"
+        Router[React Router Dom v7]
+        Hooks[Custom Hooks: useCart, useReveal]
+        Context[React Context API]
+    end
+
+    subgraph "Data Tier (Storage)"
+        JSON[Product JSON Manifest]
+        Local[Browser LocalStorage]
+        Session[Browser SessionStorage]
+    end
+
+    UI --> Router
+    Router --> Hooks
+    Hooks --> Context
+    Context --> JSON
+    Context --> Local
+```
+
+---
+
+## 2. Level 0 DFD: Context Diagram
+```mermaid
+graph LR
+    User((User / Customer)) -- "1. Browse Products" --> System[Maison E-commerce System]
+    User -- "2. Add to Cart" --> System
+    User -- "3. Login Credentials" --> System
+    
+    System -- "4. Product Details" --> User
+    System -- "5. Cart Confirmation" --> User
+    System -- "6. Auth Token" --> User
+
+    Admin((Store Admin)) -- "7. Update Inventory" --> System
+    System -- "8. Sales Reports" --> Admin
+```
+
+---
+
+## 3. Level 1 DFD: Admin Side
+```mermaid
+graph TD
+    A((Admin)) -- "Login" --> P1[1.0 Authenticate Admin]
+    P1 --> D1[(User DB)]
+    
+    A -- "Product Data" --> P2[2.0 Manage Inventory]
+    P2 <--> D2[(Product DB)]
+    
+    A -- "Request Reports" --> P3[3.0 Generate Analytics]
+    P3 <--> D3[(Order DB)]
+    P3 --> A
+```
+
+---
+
+## 4. Level 1 DFD: Customer Side (Registered)
+```mermaid
+graph TD
+    C((Customer)) -- "Credentials" --> P1[1.0 User Login]
+    P1 --> D1[(User DB)]
+    
+    C -- "Select Items" --> P2[2.0 Manage Wishlist]
+    P2 <--> D2[(Wishlist DB)]
+    
+    C -- "Update Details" --> P3[3.0 Manage Profile]
+    P3 <--> D1
+    
+    C -- "View History" --> P4[4.0 Track Orders]
+    P4 <--> D3[(Order DB)]
+```
+
+---
+
+## 5. Level 1 DFD: Guest Side (Visitor)
+```mermaid
+graph TD
+    G((Guest)) -- "Browse" --> P1[1.0 Catalog Filtering]
+    P1 <--> D1[(Product DB)]
+    
+    G -- "Select Item" --> P2[2.0 View Product Detail]
+    P2 <--> D1
+    
+    G -- "Click Add" --> P3[3.0 Guest Cart Sync]
+    P3 <--> D2[(Session Cart)]
+```
+
+---
+
+## 6. Entity-Relationship Diagram (ERD)
+```mermaid
+erDiagram
+    USER ||--o{ ORDER : places
+    USER ||--|| CART : owns
+    CART ||--o{ CART_ITEM : contains
+    PRODUCT ||--o{ CART_ITEM : "included in"
+    PRODUCT ||--o{ ORDER_ITEM : "included in"
+    ORDER ||--|{ ORDER_ITEM : contains
+    CATEGORY ||--|{ PRODUCT : classifies
+
+    USER {
+        int id PK
+        string email
+        string password_hash
+        string full_name
+    }
+
+    PRODUCT {
+        int id PK
+        string name
+        float price
+        int category_id FK
+        string img_url
+        string tag
+    }
+
+    CATEGORY {
+        int id PK
+        string name
+        string slug
+    }
+
+    ORDER {
+        int id PK
+        int user_id FK
+        float total_price
+        datetime created_at
+    }
+```

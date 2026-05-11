@@ -1,8 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useReveal } from '../hooks/use-reveal';
+import { useCart } from '../context/cart-context';
+import { supabase } from '../lib/supabase';
+
+// Local Assets for Fallback/Initial Setup
 import pBlouse from '../assets/product-blouse.jpg';
 import pDress from '../assets/product-dress.jpg';
 import pTrousers from '../assets/product-trousers.jpg';
@@ -11,7 +15,16 @@ import pEarrings from '../assets/product-earrings.jpg';
 import pBag from '../assets/product-bag.jpg';
 import pScarf from '../assets/product-scarf.jpg';
 
-const products = [
+interface Product {
+  id: number;
+  name: string;
+  category: string;
+  price: number;
+  img: string;
+  tag: string;
+}
+
+const fallbackProducts: Product[] = [
   { id: 1, name: "Silk Crepe Blouse", category: "Clothing", price: 295, img: pBlouse, tag: "New" },
   { id: 2, name: "Linen Midi Dress", category: "Clothing", price: 450, img: pDress, tag: "Best Seller" },
   { id: 3, name: "High-Rise Trousers", category: "Clothing", price: 340, img: pTrousers, tag: "" },
@@ -24,7 +37,39 @@ const products = [
 
 export const FeaturedProducts: React.FC = () => {
   const [filter, setFilter] = useState("All");
+  const [products, setProducts] = useState<Product[]>(fallbackProducts);
   const categories = ["All", "Clothing", "Jewelry", "Accessories"];
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('products')
+          .select('*')
+          .order('id', { ascending: true });
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          // Strict filter to ensure only fully detailed products are shown
+          const validProducts = data.filter(p => 
+            p.name && p.name.trim().length > 0 && 
+            p.img && p.img.trim().length > 0 && 
+            p.price > 0
+          );
+          
+          if (validProducts.length > 0) {
+            setProducts(validProducts);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching products:', error);
+        // We stay with fallbackProducts which were already set as initial state
+      }
+    };
+
+    fetchProducts();
+  }, []);
 
   const filteredProducts = filter === "All" 
     ? products 
@@ -58,7 +103,11 @@ export const FeaturedProducts: React.FC = () => {
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-12">
           {filteredProducts.map((product, index) => (
-            <ProductCard key={product.id} product={product} delay={index * 80} />
+            <ProductCard 
+              key={`${product.id}-${index}`} 
+              product={product} 
+              delay={index * 80} 
+            />
           ))}
         </div>
       </div>
@@ -66,9 +115,10 @@ export const FeaturedProducts: React.FC = () => {
   );
 };
 
-const ProductCard: React.FC<{ product: typeof products[0], delay: number }> = ({ product, delay }) => {
+const ProductCard: React.FC<{ product: Product, delay: number }> = ({ product, delay }) => {
   const revealRef = useReveal();
   const [isWishlisted, setIsWishlisted] = useState(false);
+  const { addItem } = useCart();
 
   const handleWishlist = () => {
     const newState = !isWishlisted;
@@ -81,8 +131,19 @@ const ProductCard: React.FC<{ product: typeof products[0], delay: number }> = ({
   };
 
   const handleQuickAdd = () => {
+    const defaultSize = product.category === "Clothing" ? "S" : "One Size";
+    
+    addItem({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      img: product.img,
+      size: defaultSize,
+      qty: 1
+    });
+
     toast.success(`${product.name} added to your bag!`, {
-      description: "You're one step closer to effortless elegance."
+      description: `Default size ${defaultSize} selected.`
     });
   };
 
@@ -135,3 +196,4 @@ const ProductCard: React.FC<{ product: typeof products[0], delay: number }> = ({
     </div>
   );
 };
+

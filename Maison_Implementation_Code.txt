@@ -1,0 +1,137 @@
+MAISON LUXURY E-COMMERCE: IMPLEMENTATION CODE SNIPPETS
+
+This document contains key implementation details and source code snippets for the Maison project report.
+
+---
+
+0. SYSTEM ARCHITECTURE DIAGRAM
+Visualizes the data flow between the UI components and the storage layers.
+
+graph TD
+    UI[React Components] --> Hooks[Custom Hooks]
+    Hooks --> Context[React Context]
+    Context --> Storage[Local Storage]
+
+---
+
+1. MAIN ROUTING (App.tsx)
+The App component handles the declarative routing for the Single Page Application using React Router v7.
+
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import Index from './pages/Index';
+import Login from './pages/Login';
+import Cart from './pages/Cart';
+import ProductDetail from './pages/ProductDetail';
+
+function App() {
+  return (
+    <Router>
+      <Routes>
+        <Route path="/" element={<Index />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/product/:id" element={<ProductDetail />} />
+      </Routes>
+    </Router>
+  );
+}
+
+export default App;
+
+---
+
+2. PRODUCT DETAIL LOGIC (ProductDetail.tsx)
+Handles dynamic product rendering based on URL parameters and size selection state.
+
+const ProductDetail = () => {
+  const { id } = useParams();
+  const [selectedSize, setSelectedSize] = useState('S');
+  
+  const handleAddToBag = () => {
+    // Logic to add item to global cart state
+    toast.success("Added to bag", {
+      description: `${product.name} - Size ${selectedSize}`
+    });
+  };
+
+  return (
+    <div className="product-detail-container">
+      {/* UI logic... */}
+    </div>
+  );
+}
+
+---
+
+2.1 ADD TO BAG SEQUENCE DIAGRAM
+Visualizes the interaction flow when a user clicks 'Add to Bag'.
+
+sequenceDiagram
+    participant User
+    participant UI as ProductDetail
+    participant Toast as Sonner Toast
+    participant State as Cart Context
+
+    User->>UI: Click "Add to Bag"
+    UI->>State: Dispatch AddItem
+    State-->>UI: Update Cart Count
+    UI->>Toast: Trigger success toast
+    Toast-->>User: Display notification
+
+      {/* Dynamic Product Rendering */}
+    </div>
+  );
+}
+
+---
+
+3. SCROLL REVEAL HOOK (use-reveal.ts)
+A custom hook using Intersection Observer API to trigger scroll animations.
+
+import { useEffect, useRef } from 'react';
+
+export const useReveal = () => {
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('reveal-active');
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (ref.current) {
+      observer.observe(ref.current);
+    }
+
+    return () => observer.disconnect();
+  }, []);
+
+  return ref;
+};
+
+---
+
+4. CUSTOM DESIGN TOKENS (tailwind.config.js)
+The configuration file that defines the Maison luxury design system.
+
+module.exports = {
+  theme: {
+    extend: {
+      colors: {
+        primary: '#1A1A1A',
+        secondary: '#F8F8F8',
+        gold: '#D4AF37',
+        accent: '#E5D3C5',
+      },
+      fontFamily: {
+        serif: ['Playfair Display', 'serif'],
+        sans: ['Inter', 'sans-serif'],
+      },
+    },
+  },
+};

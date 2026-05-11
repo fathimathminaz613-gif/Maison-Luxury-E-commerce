@@ -1,0 +1,58 @@
+MAISON LUXURY E-COMMERCE: EXECUTION & TERMINAL GUIDE
+
+This document details the terminal commands required to set up, run, and build the Maison project.
+
+---
+
+1. INSTALLATION
+Before running the project, ensure all dependencies are installed using the Node Package Manager (npm).
+
+Command:
+npm install
+
+Description:
+This command reads the 'package.json' file and downloads all required libraries (React, Tailwind, Vite, etc.) into the 'node_modules' folder.
+
+---
+
+2. DEVELOPMENT SERVER
+To launch the project in a local development environment with Hot Module Replacement (HMR).
+
+Command:
+npm run dev
+
+Description:
+This starts the Vite development server. By default, the application will be accessible at http://localhost:5173. Any changes made to the source code will be reflected instantly in the browser.
+
+---
+
+3. PRODUCTION BUILD
+To generate a highly optimized, minified version of the application for deployment.
+
+Command:
+npm run build
+
+Description:
+This command runs the TypeScript compiler (tsc) to check for errors and then uses Vite to bundle the assets. The resulting files are stored in the 'dist/' directory, ready to be hosted on Vercel or any other static host.
+
+---
+
+4. PROJECT PREVIEW
+To test the production build locally before actual deployment.
+
+Command:
+npm run preview
+
+Description:
+This command serves the content of the 'dist/' folder on a local server, allowing you to verify the performance and behavior of the production-ready code.
+
+---
+
+5. LINTING
+To check the codebase for syntax errors and maintain code quality.
+
+Command:
+npm run lint
+
+Description:
+Runs ESLint across the project to identify and fix code style issues and potential bugs.

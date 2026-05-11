@@ -1,0 +1,74 @@
+MAISON LUXURY E-COMMERCE: COMPREHENSIVE PROJECT REPORT (EXHAUSTIVE ACADEMIC VERSION)
+
+[... Chapters 1 and 2 remain as previously detailed ...]
+
+CHAPTER 3: SYSTEM ANALYSIS AND DESIGN
+
+INTRODUCTION
+This chapter details the analytical frameworks, design methodologies, and system models used to architect the Maison platform.
+
+3.1.1 System Architecture Diagram
+The system follows a Three-Tier Architecture pattern adapted for modern SPAs:
+- Presentation Tier: React 19 Frontend components (Client Browser).
+- Logic Tier: React Context API and custom hooks (Cart logic, Filter logic).
+- Data Tier: Local JSON manifests (Data persistence via LocalStorage).
+
+3.2 DATA FLOW DIAGRAM (DFD)
+
+Level 0 DFD: Context Diagram
+User -- Browse/Select --> Maison System
+Maison System -- Product Info/Feedback --> User
+
+Level 1 DFD: Admin Side (Store Management)
+Admin -- Inventory Data --> Manage Products --> Product DB
+
+Level 1 DFD: Customer Side (User Side)
+Customer -- Login --> Auth Process --> User DB
+
+3.2.4 Level 1 DFD: Guest Side (Visitor Side)
+Guest -- Filter Items --> Catalog Discovery --> Product DB
+
+3.3 DATA BASE DESIGN
+The database design focuses on entity relationships that support a high-performance retail environment.
+
+3.3.1 Entity-Relationship Diagram (ERD)
+The ERD defines the logical structure of the database, highlighting the connectivity between User profiles, the Product catalog, and Order transactions.
+
+3.3.2 Table Relationship
+The system's integrity is maintained through the following relational constraints:
+- One-to-Many (1:M) Category to Products: One category (e.g., 'Jewelry') can contain multiple unique product listings.
+- One-to-Many (1:M) User to Orders: A single registered user can place multiple distinct orders over time.
+- Many-to-Many (M:M) Orders to Products: Managed via a junction table 'Order_Items' to allow multiple products per order and tracking of product sales across different orders.
+- One-to-One (1:1) User to Shopping Cart: Every user is assigned a unique, persistent cart instance linked to their unique User ID.
+
+3.3.3 Table Description (Data Dictionary)
+Table: Products
+| Field | Data Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| id | INT | PK, AI | Unique product identifier. |
+| name | VARCHAR(255) | NOT NULL | Marketing name of the item. |
+| price | DECIMAL(10,2) | NOT NULL | Price in local currency. |
+| category_id | INT | FK | Link to Categories table. |
+| img_url | TEXT | NOT NULL | Path to optimized WebP asset. |
+| stock_qty | INT | DEFAULT 0 | Current inventory level. |
+
+Table: Users
+| Field | Data Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| id | INT | PK, AI | Unique user identifier. |
+| email | VARCHAR(255) | UNIQUE, NOT NULL | User's primary login credential. |
+| password | VARCHAR(255) | NOT NULL | Securely hashed password. |
+| full_name | VARCHAR(255) | NOT NULL | User's legal name. |
+
+3.4 SYSTEM DESIGN IMPLEMENTATION
+The design was implemented using a Component-Based Architecture (CBA). Each visual element was first prototyped as a stateless component before being integrated with the global state (React Context). This approach ensures that the "Luxury" design remains consistent while the underlying data remains dynamic.
+
+3.4.1 Component Mapping
+- UI Components: Navbar, Hero, FeaturedProducts, BrandStory.
+- Logic Hooks: useCart (Transaction), useReveal (Animation).
+
+3.4.2 Sequence Diagram (Interaction Flow)
+The sequence diagram illustrates the chronological interaction between the User, the React UI, and the Storage layer during a typical "Add to Cart" transaction. (Refer to the Mermaid Code document for visual rendering).
+
+3.5 SYSTEM TESTING & MAINTENANCE
+[... Remaining sections as previously detailed ...]
